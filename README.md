@@ -1,0 +1,110 @@
+# Radio Sync
+
+A browser-based time-signal emulator for radio-controlled ("atomic") watches such as
+Casio Multiband 6 models. It turns a phone or computer speaker into a very short-range
+transmitter for **JJY 40/60 kHz, WWVB, MSF, DCF77 and BPC**.
+
+## Quick start
+
+```bash
+python3 server.py
+```
+
+It prints two addresses:
+
+- `http://localhost:8000/`: use this on this computer (laptop speaker or wired earbuds).
+- `http://<this-computer's-IP>:8000/`: open this on your phone. It must be on the same Wi-Fi.
+
+Then:
+
+1. Pick the station that matches your watch's **Home City**: TYO → JJY, US cities → WWVB,
+   LON → MSF, PAR/BER → DCF77, HKG/BJS → BPC. If your city has no station, temporarily set
+   Home City to one that does, sync, then switch back.
+2. Start a **manual receive** on the watch.
+3. Press **Start transmitting** and lay the watch on the speaker. Raise the volume gradually
+   to near maximum, keep the screen on, and wait 2–10 minutes.
+
+Python 3 standard library only. Nothing to install.
+
+> **Hearing safety:** the signal is a loud 13–20 kHz tone that some people can't hear.
+> Never hold the device to your ear.
+
+## How it works
+
+The phone can't output 40–77.5 kHz audio. It plays a tone at an odd fraction of the carrier
+instead: 13.33 kHz ×3 = 40 kHz, 20 kHz ×3 = 60 kHz, 13.7 kHz ×5 = 68.5 kHz, 15.5 kHz ×5 = 77.5 kHz.
+The speaker's circuitry distorts that tone and leaks a weak magnetic field at the harmonic,
+which the watch's antenna picks up from a few millimetres away. The tone's amplitude is keyed
+with each station's real time code.
+
+## Why it is accurate
+
+Every link in the timing chain is measured instead of assumed:
+
+| Link | How | Typical error |
+|---|---|---|
+| This computer → UTC | `server.py` applies chrony's measured clock offset. Without chrony it queries NTP servers itself. | ~1 ms (the bound shown is chrony's worst case) |
+| Phone → computer | NTP-style exchange (`/api/time`, keep-alive, best of 14) on the monotonic `performance.now()` clock | < 1 ms on Wi-Fi |
+| JavaScript time → audio heard | `AudioContext.getOutputTimestamp()`, re-measured every 100 ms, so output latency and audio-clock drift are compensated | a few ms (hardware-reported) |
+| Pulse edges | Sample-accurate `AudioParam` automation, 1 ms ramps centred on each edge | ±1 sample (0.02 ms) |
+
+Without `server.py` (for example when hosted as static files), the page falls back to Cloudflare's
+edge clock. That clock reports whole seconds, so requests are timed to land on second boundaries
+and the offset is narrowed by bisection, to about ±20 ms. The last resort is the device clock,
+flagged as unverified.
+
+For comparison, the watch itself only resolves whole seconds.
+
+## Advanced options
+
+- **Carrier divisor:** if the default tone doesn't work on your phone, try ÷5. It gives a lower
+  tone that more speakers reproduce.
+- **Modulation depth:** the real station's depth (default), or full on/off keying.
+- **Integer waveform quantisation:** the trick used by earlier JJY/DCF77 web emulators. Some
+  devices radiate the harmonic better with it.
+- **Audible test mode:** a quiet 1 kHz beep with the same timing, so you can hear the pattern.
+
+## Notes and limits
+
+- **Screen lock:** on a plain `http://` LAN address, browsers don't allow Wake Lock, so keep the
+  screen on manually. On Android you can use `adb reverse tcp:8000 tcp:8000` and open
+  `http://localhost:8000`, which also enables Wake Lock.
+- **Firewall:** Fedora Workstation allows port 8000 by default. Otherwise run
+  `sudo firewall-cmd --add-port=8000/tcp`.
+- **Bluetooth:** Bluetooth speakers and headphones won't work, because they filter out the
+  harmonic. Use the built-in speaker or wired earbuds.
+- **JJY call sign:** at minutes 15 and 45 the real JJY sends its Morse call sign instead of the
+  year and weekday. This emulator sends the full time code every minute.
+- **DUT1 and leap seconds:** DUT1 is sent as 0, and leap-second warnings are off. None are
+  scheduled, and watches ignore both.
+- **Daylight-saving rules:** DST is computed from current law: EU last Sunday of March/October
+  at 01:00 UTC, US second Sunday of March/first Sunday of November. Update
+  `public/js/timecode.js` if those laws change.
+
+## Tests
+
+```bash
+gjs -m tests/timecode.test.js     # ~41k minutes, 20M checks against the system tz database
+python3 -m http.server            # then open http://localhost:8000/tests/audio-check.html
+```
+
+- `timecode.test.js` decodes every station's waveform from pulse durations alone and compares
+  the result with the system time-zone database (Intl). This covers random minutes from
+  2000–2099, every EU/US changeover from 2020–2040, and day/year boundaries. It also checks a
+  real recorded BPC sample. Any ES-module JavaScript runtime with full Intl works.
+- `audio-check.html` renders the transmitter's output offline (nothing plays) and checks that
+  each pulse edge lands on the expected sample, and that the carrier loop is seamless at the
+  exact frequency.
+
+## Files
+
+```
+server.py              local server: static files + /api/time + /api/status
+public/index.html      the app
+public/style.css
+public/js/timecode.js     station encoders (pure functions)
+public/js/clock.js        reference clock (server / Cloudflare / device)
+public/js/transmitter.js  audio engine and edge scheduler
+public/js/app.js          UI
+tests/                    see above
+```

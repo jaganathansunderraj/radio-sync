@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Radio Sync</title>
+  <meta name="description" content="Time signal emulator for multiband radio-controlled watches (JJY, WWVB, MSF, DCF77, BPC).">
+  <meta name="theme-color" content="#0f1420" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23f2a93b'/%3E%3Cpath d='M16 8v8l5 3' stroke='%230f1420' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M16 8v8l5 3"/></svg>
+        <div>
+          <h1>Radio Sync</h1>
+          <p class="sub">Time signal emulator for multiband watches</p>
+        </div>
+      </div>
+      <span id="ref-chip" class="chip chip-wait" title="Accuracy of the time reference">syncing…</span>
+    </header>
+
+    <section class="card clock" aria-live="off">
+      <div class="clock-main">
+        <span id="clock-time" class="clock-time">--:--:--</span>
+        <span id="clock-zone" class="clock-zone">—</span>
+      </div>
+      <div class="clock-sub">
+        <span id="clock-date">—</span>
+        <span id="clock-utc" class="mono">UTC --:--:--.---</span>
+      </div>
+      <p id="ref-line" class="ref-line">Measuring this device's clock…</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Station</h2>
+        <span class="hint">Match your watch's Home City</span>
+      </div>
+      <div id="stations" class="stations" role="radiogroup" aria-label="Time station"></div>
+      <p id="station-hint" class="station-hint"></p>
+    </section>
+
+    <section class="card tx">
+      <div id="warning" class="warning" hidden>
+        <strong>Protect your hearing.</strong> The signal is a loud, very high-pitched tone that some
+        people can't hear. Never hold the phone to your ear. Turn the volume up gradually while the
+        watch is against the speaker.
+        <label class="ack"><input id="ack" type="checkbox"> I understand</label>
+      </div>
+      <button id="start" class="start" type="button">
+        <span class="start-dot" aria-hidden="true"></span><span id="start-label">Start transmitting</span>
+      </button>
+      <div id="meter" class="meter" hidden>
+        <span>Output</span>
+        <div class="meter-track"><div id="meter-fill" class="meter-fill"></div></div>
+        <span id="meter-text" class="meter-text mono">—</span>
+      </div>
+      <p id="tx-line" class="tx-line">Put the watch in receive mode first, then start.</p>
+      <div class="frame">
+        <canvas id="frame" height="120" aria-label="Time code pattern for the current minute"></canvas>
+        <div class="frame-meta">
+          <span>Sending <b id="encodes">—</b></span>
+          <span>Second <b id="sec-num" class="mono">--</b> · symbol <b id="sec-sym" class="mono">-</b></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Accuracy</h2>
+      <dl id="acc" class="acc"></dl>
+    </section>
+
+    <section class="card">
+      <h2>How to sync</h2>
+      <ol class="steps">
+        <li>Choose the station for your watch's <b>Home City</b> region. If your city has no station,
+          temporarily set Home City to one that does (for example TYO), sync, then switch back.
+          Most Casio models convert the time automatically.</li>
+        <li>Start a <b>manual receive</b> on the watch (see its manual; usually you hold a button in
+          timekeeping mode until it shows RC or a receiving indicator).</li>
+        <li>Press <b>Start transmitting</b>. Lay the watch face-up directly on the phone's speaker,
+          or on a wired earbud. Bluetooth does not work.</li>
+        <li>Turn the volume up to near maximum, gradually. Keep the screen on and don't move the
+          watch. Reception takes 2–10 minutes.</li>
+        <li>No luck? Rotate the watch 90°, try the other speaker or earpiece, or try another
+          carrier divisor under Advanced.</li>
+      </ol>
+    </section>
+
+    <details class="card advanced">
+      <summary><h2>Advanced</h2></summary>
+      <div class="adv-grid">
+        <label for="divisor">Carrier divisor</label>
+        <select id="divisor">
+          <option value="auto">Auto (recommended)</option>
+          <option value="3">÷3, 3rd harmonic</option>
+          <option value="5">÷5, 5th harmonic</option>
+          <option value="7">÷7, 7th harmonic</option>
+        </select>
+        <p class="adv-help" id="divisor-help"></p>
+
+        <label for="depth">Modulation depth</label>
+        <select id="depth">
+          <option value="station">Same as the real station</option>
+          <option value="onoff">On/off keying (deepest)</option>
+        </select>
+        <p class="adv-help">Real stations reduce power instead of switching off. Some phones give a cleaner signal with on/off keying.</p>
+
+        <label class="check"><input id="quantize" type="checkbox" checked> Integer waveform quantisation</label>
+        <p class="adv-help">Truncates samples to an integer grid like the original JJY/DCF77 web emulators. It helps some devices radiate the harmonic.</p>
+
+        <label class="check"><input id="audible" type="checkbox"> Audible test mode (1 kHz)</label>
+        <p class="adv-help">Plays the same on/off pattern as a quiet, audible beep so you can check timing by ear. The watch cannot receive this.</p>
+      </div>
+    </details>
+
+    <footer class="foot">
+      Runs entirely in your browser. Serve with <code>python3 server.py</code> for millisecond time.
+    </footer>
+  </main>
+</body>
+</html>

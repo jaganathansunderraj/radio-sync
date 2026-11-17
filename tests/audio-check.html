@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audio scheduling check</title>
+<style>
+  body { font: 15px/1.5 ui-monospace, Menlo, monospace; margin: 16px; background: #fff; color: #111; }
+  .pass { color: #0a7a35; } .fail { color: #b3261e; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Audio scheduling check</h1>
+<p>Renders the transmitter's gain automation offline (nothing is played) and checks that every
+pulse edge lands on the expected sample, plus that the carrier loop is seamless and on frequency.
+Serve the project root (e.g. <code>python3 -m http.server</code>) and open <code>/tests/audio-check.html</code>.</p>
+<pre id="out">running…</pre>
+<script type="module">
+import { Transmitter, makeCarrierBuffer, autoDivisor } from '../public/js/transmitter.js';
+import { STATIONS, isHighAt } from '../public/js/timecode.js';
+
+const out = [];
+let bad = 0;
+const log = (ok, msg) => { if (!ok) bad++; out.push(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); };
+
+// 1. Edge timing: one offline render per station, 62 seconds spanning a minute boundary.
+const FS = 48000;
+for (const id of Object.keys(STATIONS)) {
+  const ctx = new OfflineAudioContext(1, FS * 64, FS);
+  const dc = new ConstantSourceNode(ctx, { offset: 1 }); // DC "carrier": output == gain
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  dc.connect(gain).connect(ctx.destination);
+  dc.start();
+
+  const S0 = Date.UTC(2026, 9, 25, 0, 59, 59); // 1 s before 01:00 UTC on an EU changeover day
+  const clock = { offsetMs: 0, now: () => S0 };
+  const tx = new Transmitter(clock);
+  Object.assign(tx, {
+    cfg: { stationId: id }, ctx, gain, lowLevel: STATIONS[id].lowLevel, master: 1,
+    level: 0, lastEventT: 0, nextSecondUtc: null, frames: new Map(),
+    scheduledSeconds: 0, skippedSeconds: 0, running: true,
+    out: { ready: true, d: 500 - (S0 - performance.timeOrigin) }, // S0 -> context time 0.5 s
+  });
+  const expected = []; // [timeSec, fromLevel, toLevel]
+  let level = 0;
+  for (let k = 0; k < 62; k++) {
+    const S = S0 + k * 1000;
+    tx._scheduleSecond(S);
+    const minute = S - (S % 60000);
+    const sec = tx.frameFor(minute).seconds[(S - minute) / 1000];
+    const pts = new Set([0]); for (const [a, b] of sec.low) { pts.add(a); if (b < 1000) pts.add(b); }
+    for (const p of [...pts].sort((x, y) => x - y)) {
+      const to = isHighAt(sec, p) ? 1 : tx.lowLevel;
+      if (to !== level) { expected.push([0.5 + k + p / 1000, level, to]); level = to; }
+    }
+  }
+  const buf = await ctx.startRendering();
+  const x = buf.getChannelData(0);
+  let maxErr = 0; let missing = 0;
+  for (const [t, from, to] of expected) {
+    const mid = (from + to) / 2;
+    const n0 = Math.round(t * FS);
+    let hit = -1; // first sample at/after the midpoint crossing, searched ±2 ms
+    for (let n = n0 - 96; n <= n0 + 96; n++) {
+      if ((from < to && x[n - 1] < mid && x[n] >= mid) || (from > to && x[n - 1] > mid && x[n] <= mid)) { hit = n; break; }
+    }
+    if (hit < 0) { missing++; continue; }
+    maxErr = Math.max(maxErr, Math.abs(hit - t * FS));
+  }
+  log(missing === 0 && maxErr <= 1.01 && tx.skippedSeconds === 0,
+    `${id.padEnd(6)} ${expected.length} edges, max error ${maxErr.toFixed(2)} samples (${(maxErr / FS * 1000).toFixed(3)} ms), missing ${missing}`);
+}
+
+// 2. Carrier loop: seamless, exact frequency, quantised to the expected grid.
+for (const fs of [44100, 48000, 96000]) {
+  const ctx = new OfflineAudioContext(1, 1, fs);
+  for (const st of Object.values(STATIONS)) {
+    const d = autoDivisor(st.carrierHz);
+    const scale = Math.round(fs / d);
+    const b = makeCarrierBuffer(ctx, st.carrierHz, d, scale);
+    const y = b.getChannelData(0);
+    const L = y.length;
+    // The loop must hold a whole number of cycles (seamless repeat) and every
+    // sample must match the quantised ideal tone at the exact frequency.
+    const f = st.carrierHz / d;
+    const cycles = f * L / fs;
+    const wraps = Math.abs(cycles - Math.round(cycles)) < 1e-9;
+    let worst = 0;
+    for (let n = 0; n < L; n++) {
+      const ideal = Math.trunc(Math.sin(2 * Math.PI * f * n / fs) * scale) / scale;
+      worst = Math.max(worst, Math.abs(y[n] - ideal) * scale);
+    }
+    const onGrid = y.every((v) => Math.abs(v * scale - Math.round(v * scale)) < 1e-3);
+    log(wraps && worst <= 1.001 && onGrid,
+      `${fs} Hz ${st.label.padEnd(6)} tone ${f.toFixed(3)} Hz: loop ${L} samples = ${Math.round(cycles)} cycles, max dev ${worst.toFixed(2)} steps`);
+  }
+}
+
+out.push('', bad ? `${bad} FAILED` : 'ALL PASSED');
+document.getElementById('out').textContent = out.join('\n');
+document.title = bad ? 'FAILED' : 'PASSED';
+report(out.join('\n'));
+</script>
+<script>
+// For headless runs (?report): send the result to the serving process's access log.
+function report(text) {
+  if (location.search.includes('report')) fetch('/__report__?' + encodeURIComponent(text)).catch(() => {});
+}
+addEventListener('error', (e) => report(`ERROR ${e.message} ${e.filename}:${e.lineno}`));
+addEventListener('unhandledrejection', (e) => report(`ERROR ${e.reason && (e.reason.stack || e.reason)}`));
+</script>
+</body>
+</html>
