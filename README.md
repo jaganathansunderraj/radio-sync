@@ -26,13 +26,14 @@ Then:
 
 Python 3 standard library only. Nothing to install.
 
-> **Hearing safety:** the signal is a loud 13–20 kHz tone that some people can't hear.
-> Never hold the device to your ear.
+> **Hearing safety:** the signal is a loud 8–15.5 kHz tone, or up to 20 kHz with ÷3, which some
+> people can't hear at all. Never hold the device to your ear.
 
 ## How it works
 
-The phone can't output 40–77.5 kHz audio. It plays a tone at an odd fraction of the carrier
-instead: 13.33 kHz ×3 = 40 kHz, 20 kHz ×3 = 60 kHz, 13.7 kHz ×5 = 68.5 kHz, 15.5 kHz ×5 = 77.5 kHz.
+The phone can't output 40–77.5 kHz audio. By default it plays one fifth of the carrier frequency
+instead: 8 kHz → 40 kHz, 12 kHz → 60 kHz, 13.7 kHz → 68.5 kHz, 15.5 kHz → 77.5 kHz (the 5th
+harmonic). ÷3, ÷7 and Auto can be chosen under Advanced.
 The speaker's circuitry distorts that tone and leaks a weak magnetic field at the harmonic,
 which the watch's antenna picks up from a few millimetres away. The tone's amplitude is keyed
 with each station's real time code.
@@ -57,8 +58,10 @@ For comparison, the watch itself only resolves whole seconds.
 
 ## Advanced options
 
-- **Carrier divisor:** if the default tone doesn't work on your phone, try ÷5. It gives a lower
-  tone that more speakers reproduce.
+- **Carrier divisor:** ÷5 by default, because the lower tone is reproduced well by phone speakers
+  and it set a Casio WV-58R via WWVB where ÷3 (20 kHz) failed. ÷3 gives a higher tone with a
+  stronger harmonic, which works better on some phones. Auto picks ÷3 when the tone stays at or
+  below 20 kHz, otherwise ÷5.
 - **Modulation depth:** the real station's depth (default), or full on/off keying.
 - **Integer waveform quantisation:** the trick used by earlier JJY/DCF77 web emulators. Some
   devices radiate the harmonic better with it.
@@ -104,7 +107,7 @@ All code here is original. These projects and sources informed the design:
   PTB (DCF77), NICT (JJY) and NTSC (BPC). The BPC table and the recorded BPC sample used in the
   tests come from Wikipedia's "BPC (time signal)" article.
 - **[Time Station Emulator](https://github.com/kangtastic/timestation)** by kangtastic (MIT):
-  the rule for choosing the sub-harmonic (÷3 when ≤ 20 kHz, otherwise ÷5) and the per-station
+  the rule behind the Auto divisor (÷3 when ≤ 20 kHz, otherwise ÷5) and the per-station
   modulation depths. It was also used as a reference when reviewing the encoders.
 - **[JJY.js / jjy.luxferre.top](https://jjy.luxferre.top)** by Luxferre: the integer
   waveform-quantisation trick.

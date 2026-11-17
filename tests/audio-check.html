@@ -74,8 +74,7 @@ for (const id of Object.keys(STATIONS)) {
 // 2. Carrier loop: seamless, exact frequency, quantised to the expected grid.
 for (const fs of [44100, 48000, 96000]) {
   const ctx = new OfflineAudioContext(1, 1, fs);
-  for (const st of Object.values(STATIONS)) {
-    const d = autoDivisor(st.carrierHz);
+  for (const st of Object.values(STATIONS)) for (const d of new Set([5, autoDivisor(st.carrierHz)])) {
     const scale = Math.round(fs / d);
     const b = makeCarrierBuffer(ctx, st.carrierHz, d, scale);
     const y = b.getChannelData(0);

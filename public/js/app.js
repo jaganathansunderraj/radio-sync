@@ -8,9 +8,15 @@ const pad = (n, w = 2) => String(n).padStart(w, '0');
 // ---------------------------------------------------------------------------
 // Settings (per-device convenience only)
 
-const DEFAULTS = { station: 'jjy40', divisor: 'auto', depth: 'station', quantize: true, audible: false, ack: false };
+const DEFAULTS = { station: 'jjy40', divisor: '5', depth: 'station', quantize: true, audible: false, ack: false };
 const settings = { ...DEFAULTS };
-try { Object.assign(settings, JSON.parse(localStorage.getItem('radio-sync') || '{}')); } catch { /* storage blocked */ }
+try {
+  const saved = JSON.parse(localStorage.getItem('radio-sync') || '{}');
+  // Before v2 the default divisor was 'auto' and was saved even if never chosen; adopt the new default.
+  if (!saved.v && saved.divisor === 'auto') delete saved.divisor;
+  Object.assign(settings, saved);
+} catch { /* storage blocked */ }
+settings.v = 2;
 if (!STATIONS[settings.station]) settings.station = DEFAULTS.station;
 const save = () => { try { localStorage.setItem('radio-sync', JSON.stringify(settings)); } catch { /* ignore */ } };
 
@@ -68,7 +74,8 @@ function updateDivisorHelp() {
   const nth = { 1: 'fundamental', 3: '3rd', 5: '5th', 7: '7th' }[d];
   $('divisor-help').textContent =
     `${(st.carrierHz / d / 1000).toFixed(3)} kHz tone; its ${nth} harmonic is the ${st.carrierHz / 1000} kHz carrier.` +
-    (settings.divisor === 'auto' ? ' If reception fails, try ÷5 (a lower tone that more speakers reproduce).' : '');
+    (d === 5 ? ' If reception fails, try ÷3: a higher tone whose stronger 3rd harmonic works better on some phones.' : '') +
+    (d === 3 ? ' If reception fails, try ÷5: a lower tone that more phone speakers reproduce.' : '');
 }
 
 $('stations').addEventListener('click', (e) => {

@@ -47,8 +47,8 @@
 
     <section class="card tx">
       <div id="warning" class="warning" hidden>
-        <strong>Protect your hearing.</strong> The signal is a loud, very high-pitched tone that some
-        people can't hear. Never hold the phone to your ear. Turn the volume up gradually while the
+        <strong>Protect your hearing.</strong> The signal is a loud, high-pitched tone, and with some
+        settings it's too high to hear at all. Never hold the phone to your ear. Turn the volume up gradually while the
         watch is against the speaker.
         <label class="ack"><input id="ack" type="checkbox"> I understand</label>
       </div>
@@ -97,10 +97,10 @@
       <div class="adv-grid">
         <label for="divisor">Carrier divisor</label>
         <select id="divisor">
-          <option value="auto">Auto (recommended)</option>
+          <option value="5">÷5, 5th harmonic (default)</option>
           <option value="3">÷3, 3rd harmonic</option>
-          <option value="5">÷5, 5th harmonic</option>
           <option value="7">÷7, 7th harmonic</option>
+          <option value="auto">Auto (÷3 if the tone stays ≤ 20 kHz, else ÷5)</option>
         </select>
         <p class="adv-help" id="divisor-help"></p>
 
