@@ -116,6 +116,18 @@ All code here is original. These projects and sources informed the design:
 Station names (JJY, WWVB, MSF, DCF77, BPC) and watch brands are mentioned only to describe
 compatibility.
 
+## Contributing
+
+Contributions are welcome, especially reports of which phones and watches work with which
+settings. Open an issue with your phone model, browser, watch model and station, the settings you
+used (carrier divisor, modulation depth), and whether it synced.
+
+For code changes, run both test suites (see [Tests](#tests)) before opening a pull request.
+
+## License
+
+[MIT](LICENSE). You're free to use, modify and share this code, including in your own projects.
+
 ## Files
 
 ```
