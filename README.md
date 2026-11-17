@@ -96,6 +96,26 @@ python3 -m http.server            # then open http://localhost:8000/tests/audio-
   each pulse edge lands on the expected sample, and that the carrier loop is seamless at the
   exact frequency.
 
+## Credits
+
+All code here is original. These projects and sources informed the design:
+
+- **Time-code formats:** the published specifications from NIST (WWVB, SP 250-67), NPL (MSF),
+  PTB (DCF77), NICT (JJY) and NTSC (BPC). The BPC table and the recorded BPC sample used in the
+  tests come from Wikipedia's "BPC (time signal)" article.
+- **[Time Station Emulator](https://github.com/kangtastic/timestation)** by kangtastic (MIT):
+  the rule for choosing the sub-harmonic (÷3 when ≤ 20 kHz, otherwise ÷5) and the per-station
+  modulation depths. It was also used as a reference when reviewing the encoders.
+- **[JJY.js / jjy.luxferre.top](https://jjy.luxferre.top)** by Luxferre: the integer
+  waveform-quantisation trick.
+- **[DCF77.js](https://github.com/einoko/DCF77.js)** by einoko (MIT): early proof that a
+  15.5 kHz tone's 5th harmonic can set DCF77 watches.
+- **[Web Multiband Simulator](https://chuanjin-su.github.io/web-multiband)**: reviewed for
+  comparison.
+
+Station names (JJY, WWVB, MSF, DCF77, BPC) and watch brands are mentioned only to describe
+compatibility.
+
 ## Files
 
 ```
