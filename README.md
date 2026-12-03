@@ -4,6 +4,12 @@ A browser-based time-signal emulator for radio-controlled ("atomic") watches suc
 Casio Multiband 6 models. It turns a phone or computer speaker into a very short-range
 transmitter for **JJY 40/60 kHz, WWVB, MSF, DCF77 and BPC**.
 
+<p align="center">
+  <img src="docs/screenshots/phone-transmitting.png" width="280" alt="Radio Sync on a phone in dark mode, transmitting as WWVB, with the output meter and the current minute's time-code pattern">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/phone-light.png" width="280" alt="Radio Sync on a phone in light mode with DCF77 selected and the hearing-safety warning shown">
+</p>
+
 ## Quick start
 
 ```bash
@@ -57,6 +63,10 @@ flagged as unverified.
 For comparison, the watch itself only resolves whole seconds.
 
 ## Advanced options
+
+<p align="center">
+  <img src="docs/screenshots/phone-light-advanced.png" width="320" alt="The Advanced panel: carrier divisor, modulation depth, integer waveform quantisation and audible test mode">
+</p>
 
 - **Carrier divisor:** ÷5 by default, because the lower tone is reproduced well by phone speakers
   and it set a Casio WV-58R via WWVB where ÷3 (20 kHz) failed. ÷3 gives a higher tone with a
